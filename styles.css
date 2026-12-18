@@ -377,3 +377,19 @@ html[data-theme="light"] .sheet input{color-scheme:light}
 .field-row{display:flex;gap:10px}
 .field-row .field{flex:1;min-width:0}
 .edit-row .e-time:disabled{opacity:.55}
+
+/* ============ سجل الأيام ============ */
+.log-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:4px 0 22px}
+.log-stat{padding:14px 14px 12px;border:1px solid var(--hair);border-radius:14px;background:var(--surface);display:flex;flex-direction:column;gap:2px}
+.log-stat b{font-family:var(--h);font-size:26px;font-weight:600;color:var(--ink);line-height:1.2}
+.log-stat span{font-size:11px;letter-spacing:.4px;color:var(--muted-2)}
+.cal{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;direction:ltr;margin-bottom:12px}
+.cal .cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--hair-2);background:transparent;color:var(--muted-2);font-family:var(--b);font-size:10px;font-weight:300;cursor:pointer;transition:transform .25s ease,border-color .25s ease,background .25s ease;padding:0}
+.cal .cell:hover{transform:translateY(-2px);border-color:var(--hair)}
+.cal .cell[data-lv='1']{background:var(--track);color:var(--ink)}
+.cal .cell[data-lv='2']{background:rgba(201,162,91,.32);border-color:rgba(201,162,91,.45);color:var(--ink)}
+html[data-theme='light'] .cal .cell[data-lv='2']{background:rgba(176,132,66,.22);border-color:rgba(176,132,66,.35)}
+.cal .cell[data-lv='3']{background:var(--gold);border-color:var(--gold);color:#0B0907}
+html[data-theme='light'] .cal .cell[data-lv='3']{color:#FFFDF8}
+.cal .cell.today{box-shadow:0 0 0 1.5px var(--gold-text) inset}
+.cal-note{font-size:11.5px;line-height:1.8;color:var(--muted-2);margin:0}
