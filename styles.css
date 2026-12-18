@@ -362,3 +362,18 @@ html[data-theme="light"] .sheet-backdrop{background:rgba(30,25,19,.32)}
 .sheet-hint{margin:18px 0 0;font-size:11px;color:var(--muted-2);line-height:1.9}
 html[data-theme="dark"] .sheet input{color-scheme:dark}
 html[data-theme="light"] .sheet input{color-scheme:light}
+
+/* ============ المواقيت التلقائية ============ */
+.group-title{font-family:var(--h);font-size:15px;font-weight:600;color:var(--ink);margin:0 0 6px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0 12px;cursor:pointer}
+.switch span{font-size:13px;color:var(--ink)}
+.switch input{appearance:none;-webkit-appearance:none;width:46px;height:27px;border-radius:99px;background:var(--track);border:1px solid var(--hair);position:relative;cursor:pointer;transition:background .35s ease;flex:0 0 auto;margin:0}
+.switch input:checked{background:var(--gold)}
+.switch input::after{content:'';position:absolute;top:3px;right:3px;width:19px;height:19px;border-radius:50%;background:var(--bg);transition:transform .35s cubic-bezier(.22,.61,.36,1)}
+.switch input:checked::after{transform:translateX(-19px)}
+.times-state{font-size:11.5px;color:var(--muted-2);margin:0 0 10px;line-height:1.7}
+.times-state[data-kind='ok']{color:var(--gold-text)}
+.times-state[data-kind='err']{color:#C0574A}
+.field-row{display:flex;gap:10px}
+.field-row .field{flex:1;min-width:0}
+.edit-row .e-time:disabled{opacity:.55}
