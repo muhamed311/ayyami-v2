@@ -204,8 +204,6 @@
     dayline.style.width = pct.toFixed(2) + '%';
   }, 80);
 
-  const dots = $('streakDots');
-  for (let i = 0; i < 7; i++) { const d = document.createElement('i'); d.className = 'on'; dots.appendChild(d); }
 
   /* ============ الوضع الليلي/النهاري ============ */
   const themeBtn = $('themeBtn');
@@ -524,33 +522,51 @@
 
   function renderLog() {
     const s = computeLog();
-    if ($('stCur')) $('stCur').textContent = ar(s.cur);
-    if ($('stBest')) $('stBest').textContent = ar(s.best);
-    if ($('stFull')) $('stFull').textContent = ar(s.full);
-    if ($('stHalf')) $('stHalf').textContent = ar(s.half);
+    const nowD = new Date();
+    const elapsed = nowD.getDate();
+    const monthPrefix = nowD.getFullYear() + '-' + pad2(nowD.getMonth() + 1) + '-';
+    const fullThisMonth = Object.keys(hist).filter(k =>
+      k.indexOf(monthPrefix) === 0 && hist[k] && hist[k].total > 0 && hist[k].n >= hist[k].total
+    ).length;
+    if ($('logLine')) {
+      $('logLine').innerHTML = fullThisMonth
+        ? 'التزمت <b>' + ar(fullThisMonth) + '</b> يوم من <b>' + ar(elapsed) + '</b>'
+        : 'من <b>' + ar(elapsed) + '</b> يوم، لسه مفيش يوم كامل';
+    }
+    if ($('logCount')) $('logCount').textContent = '';
+
     const cal = $('cal');
     if (!cal) return;
+    const now = new Date();
+    const y = now.getFullYear(), mo = now.getMonth();
+    if ($('calTitle')) {
+      $('calTitle').textContent = new Intl.DateTimeFormat('ar-EG', { month: 'long', year: 'numeric' }).format(new Date(y, mo, 1));
+    }
     cal.innerHTML = '';
-    const t = new Date();
-    const start = new Date(t.getFullYear(), t.getMonth(), t.getDate() - 29);
-    for (let i = 0; i < 30; i++) {
-      const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-      const k = dateKey(d);
+    const first = new Date(y, mo, 1);
+    const offset = (first.getDay() + 1) % 7;
+    const daysInMonth = new Date(y, mo + 1, 0).getDate();
+    for (let i = 0; i < offset; i++) {
+      const b = document.createElement('span');
+      b.className = 'cell blank';
+      cal.appendChild(b);
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dt = new Date(y, mo, d);
+      const k = dateKey(dt);
       const h = hist[k];
       const total = (h && h.total) || totalItems();
       const n = h ? h.n : 0;
-      const ratio = total ? n / total : 0;
-      const lv = ratio >= 1 ? 3 : ratio >= 0.5 ? 2 : ratio > 0 ? 1 : 0;
+      const lv = n <= 0 ? 0 : (n >= total ? 2 : 1);
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'cell' + (k === day ? ' today' : '');
       b.dataset.lv = lv;
-      b.setAttribute('aria-label', k + ' — ' + n + '/' + total);
-      b.textContent = ar(d.getDate());
+      b.setAttribute('aria-label', k + ' — ' + n + ' من ' + total);
+      b.textContent = ar(d);
       b.addEventListener('click', () => showDay(k));
       cal.appendChild(b);
     }
-    if ($('logCount')) $('logCount').textContent = ar(s.full) + ' يوم كامل';
   }
 
   /* ============ Firebase ============ */
