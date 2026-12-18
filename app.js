@@ -340,6 +340,14 @@
   let cloud = null;
   let authed = false;
 
+  function describeError(e) {
+    const code = String((e && (e.code || e.message)) || '');
+    if (code.indexOf('permission-denied') > -1) return 'قواعد Firestore لسه مقفولة — افتح Firestore ← Rules والصق القواعد';
+    if (code.indexOf('failed-precondition') > -1 || code.indexOf('unavailable') > -1 || code.indexOf('not-found') > -1) return 'Firestore مش مفعّل في المشروع — فعّله من Firebase Console';
+    if (code.indexOf('auth/') > -1) return 'مشكلة في الدخول: ' + code;
+    return code || 'خطأ غير معروف';
+  }
+
   function setCloudState(kind, extra) {
     if (!cloudOn) {
       cloudStateEl.textContent = 'الحفظ دلوقتي في المتصفح بس — عشان تفتح من أي جهاز املا firebase-config.js';
@@ -381,7 +389,7 @@
         renderAll(false);
         if (sheet.classList.contains('open')) fillForm();
         setCloudState('cloud');
-      }, (err) => setCloudState('error', err.code || err.message));
+      }, (err) => setCloudState('error', describeError(err)));
 
       authMod.onAuthStateChanged(auth, (u) => {
         authed = !!u;
@@ -394,7 +402,7 @@
         setCloudState(u ? 'cloud' : 'ready');
       });
     } catch (e) {
-      setCloudState('error', e.message);
+      setCloudState('error', describeError(e));
     }
   }
 
@@ -424,7 +432,7 @@
       return { ok: true, msg: 'اتحفظ في السحابة ✓' };
     } catch (e) {
       const denied = String(e.code || '').includes('permission-denied');
-      return { ok: false, msg: denied ? 'محتاج تسجّل الدخول الأول عشان تحفظ' : 'مش قادر أحفظ: ' + (e.code || e.message) };
+      return { ok: false, msg: denied ? 'محتاج تسجّل الدخول الأول عشان تحفظ' : 'مش قادر أحفظ: ' + describeError(e) };
     }
   }
 
