@@ -574,6 +574,7 @@
   const cloudOn = !!(FB.apiKey && FB.projectId && FB.appId);
   let cloud = null;
   let authed = false;
+  let pushedOnce = false;
 
   function describeError(e) {
     const code = String((e && (e.code || e.message)) || '');
@@ -632,6 +633,7 @@
         if (u) {
           authMsg.textContent = 'مسجّل دخول: ' + (u.email || '');
           authMsg.classList.remove('bad');
+          if (!pushedOnce) { pushedOnce = true; setTimeout(pushDay, 700); }
         } else if (!authMsg.textContent) {
           authMsg.textContent = '';
         }
