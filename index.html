@@ -74,7 +74,7 @@
       <span class="count" id="prayerCount">٠ من ٥</span>
     </div>
     <ul class="rows" id="prayerRows"></ul>
-    <p class="foot-note reveal">مواقيت سوهاج · تقريبية لشهر ديسمبر</p>
+    <p class="foot-note reveal" id="footNote">مواقيت سوهاج · Aladhan · الهيئة المصرية العامة للمساحة</p>
   </section>
 
   <section class="block" id="habits">
@@ -111,6 +111,17 @@
       <label class="field"><span>تحية الصباح</span><input id="inGreetM" type="text" autocomplete="off"></label>
       <label class="field"><span>تحية المساء</span><input id="inGreetE" type="text" autocomplete="off"></label>
       <label class="field"><span>سطر الترحيب</span><input id="inLede" type="text" autocomplete="off"></label>
+    </section>
+
+    <section class="field-group">
+      <h3 class="group-title">مواقيت الصلاة</h3>
+      <label class="switch"><span>مواقيت تلقائية (Aladhan)</span><input type="checkbox" id="inAuto"></label>
+      <p class="times-state" id="timesState"></p>
+      <label class="field"><span>المدينة</span><input id="inCity" type="text" autocomplete="off"></label>
+      <div class="field-row">
+        <label class="field"><span>خط العرض</span><input id="inLat" type="number" step="0.0001" inputmode="decimal"></label>
+        <label class="field"><span>خط الطول</span><input id="inLng" type="number" step="0.0001" inputmode="decimal"></label>
+      </div>
     </section>
 
     <section class="edit-block">
