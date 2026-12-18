@@ -649,6 +649,23 @@
     }
   }
 
+  let syncStarted = false;
+  function startCloudSync() {
+    if (syncStarted || !cloud) return;
+    syncStarted = true;
+    cloud.fsMod.onSnapshot(cloud.ref, (snap) => {
+      if (!snap.exists()) return;
+      const d = snap.data() || {};
+      if (sheet.classList.contains('open') && dirty) return;
+      if (d.cfg) { cfg = normalize(d.cfg); writeJSON(LS_CFG, cfg); }
+      if (d.doneDay === day && d.doneItems) { done = d.doneItems; writeJSON(LS_DAY, { day, done }); }
+      renderAll(false);
+      if (sheet.classList.contains('open')) fillForm();
+      setCloudState('cloud');
+    }, (err) => setCloudState('error', describeError(err)));
+    loadHistory();
+  }
+
   async function initCloud() {
     if (!cloudOn) {
       setCloudState('local');
@@ -669,18 +686,7 @@
       cloud = { fsMod, authMod, db, auth, ref };
       authBox.hidden = true;
       setCloudState('ready');
-      loadHistory();
 
-      fsMod.onSnapshot(ref, (snap) => {
-        if (!snap.exists()) return;
-        const d = snap.data() || {};
-        if (sheet.classList.contains('open') && dirty) return;
-        if (d.cfg) { cfg = normalize(d.cfg); writeJSON(LS_CFG, cfg); }
-        if (d.doneDay === day && d.doneItems) { done = d.doneItems; writeJSON(LS_DAY, { day, done }); }
-        renderAll(false);
-        if (sheet.classList.contains('open')) fillForm();
-        setCloudState('cloud');
-      }, (err) => setCloudState('error', describeError(err)));
 
       authMod.onAuthStateChanged(auth, (u) => {
         authed = !!u;
@@ -689,6 +695,7 @@
         if (u) {
           authMsg.textContent = 'مسجّل دخول: ' + (u.email || '');
           authMsg.classList.remove('bad');
+          startCloudSync();
           if (!pushedOnce) { pushedOnce = true; setTimeout(pushDay, 700); }
         } else if (!authMsg.textContent) {
           authMsg.textContent = '';
