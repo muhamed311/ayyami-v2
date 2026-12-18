@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>أيامي — اليوم</title>
 <meta name="theme-color" content="#0B0907">
-<meta name="description" content="أيامي: عشر عادات صغيرة، مهام، أهداف، وفلوس — في شاشة واحدة هادية.">
+<script>(function(){try{var p=new URLSearchParams(location.search).get('theme');var t=p||localStorage.getItem('ayyami.v2.theme')||'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<meta name="description" content="أيامي: صلواتك وعاداتك في شاشة واحدة هادية.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@400;500;600;700&family=Readex+Pro:wght@200;300;400;500&display=swap" rel="stylesheet">
@@ -18,14 +19,20 @@
 
 <header class="top">
   <span class="brand">أيامي</span>
-  <span class="top-score"><b id="topScore">٤</b><i>من</i>١٠</span>
+  <div class="top-right">
+    <span class="top-score"><b id="topScore">٠</b><i>من</i><span id="topTotal">١٠</span></span>
+    <button class="theme" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي" aria-pressed="false">
+      <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>
+      <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M20 14.4A8.2 8.2 0 0 1 9.6 4a8.4 8.4 0 1 0 10.4 10.4Z"/></svg>
+    </button>
+  </div>
 </header>
 
 <main>
   <section class="hero">
     <p class="kicker rise" style="--d:.05s" id="heroDate">الجمعة · ١٨ ديسمبر ٢٠٢٦</p>
-    <h1 class="rise" style="--d:.15s">صباح الخير،<br><em id="nameLine">محمد</em></h1>
-    <p class="lede rise" style="--d:.3s">عشر عادات صغيرة، ويوم واحد. ابدأ بواحدة وخلي الباقي يمشي وراها.</p>
+    <h1 class="rise" style="--d:.15s"><span id="greetLine">صباح الخير،</span><br><em id="nameLine">محمد</em></h1>
+    <p class="lede rise" style="--d:.3s" id="ledeLine">عشر عادات صغيرة، ويوم واحد. ابدأ بواحدة وخلي الباقي يمشي وراها.</p>
 
     <div class="hero-row rise" style="--d:.45s">
       <div class="dial">
@@ -43,14 +50,14 @@
         </svg>
         <div class="dial-core">
           <b id="scoreNum">٠</b>
-          <span>من ١٠</span>
+          <span>من <i id="dialTotal">١٠</i></span>
         </div>
       </div>
 
       <div class="hero-side">
         <p class="np-label"><span class="dot"></span>الصلاة الجاية</p>
-        <p class="np-name"><b id="npName">العصر</b><span id="npTime">٢:٥٢ م</span></p>
-        <p class="np-left" id="npLeft">بعد ٢ ساعة و١٢ دقيقة</p>
+        <p class="np-name"><b id="npName">—</b><span id="npTime"></span></p>
+        <p class="np-left" id="npLeft"></p>
       </div>
     </div>
 
@@ -62,7 +69,7 @@
 
   <section class="block" id="prayers">
     <div class="head reveal">
-      <h2><span class="idx">٠١</span>الصلوات الخمس</h2>
+      <h2><span class="idx">٠١</span><span id="prayersTitle">الصلوات الخمس</span></h2>
       <span class="rule"></span>
       <span class="count" id="prayerCount">٠ من ٥</span>
     </div>
@@ -72,60 +79,77 @@
 
   <section class="block" id="habits">
     <div class="head reveal">
-      <h2><span class="idx">٠٢</span>عادات اليوم</h2>
+      <h2><span class="idx">٠٢</span><span id="habitsTitle">عادات اليوم</span></h2>
       <span class="rule"></span>
       <span class="count" id="habitCount">٠ من ٥</span>
     </div>
     <ul class="rows tall" id="habitRows"></ul>
   </section>
 
-  <section class="block" id="tasks">
-    <div class="head reveal">
-      <h2><span class="idx">٠٣</span>مهام النهارده</h2>
-      <span class="rule"></span>
-      <span class="count" id="taskCount">٠ من ٣</span>
-    </div>
-    <ul class="rows" id="taskRows"></ul>
-  </section>
-
-  <section class="block" id="goals">
-    <div class="head reveal">
-      <h2><span class="idx">٠٤</span>أهداف ماشية</h2>
-      <span class="rule"></span>
-    </div>
-    <ul class="goals" id="goalList"></ul>
-  </section>
-
-  <section class="block" id="money">
-    <div class="head reveal">
-      <h2><span class="idx">٠٥</span>فلوس الشهر</h2>
-      <span class="rule"></span>
-    </div>
-
-    <div class="money-card reveal">
-      <div class="money-top">
-        <div>
-          <span class="label">المتبقي معاك</span>
-          <p class="big"><b id="moneyLeft">٣٬٢٨٠</b><i>ج</i></p>
-        </div>
-        <div class="money-side">
-          <span class="label">دخل</span>
-          <b class="in">٦٬٤٠٠</b>
-          <span class="label gap">مصروف</span>
-          <b class="out">٣٬١٢٠</b>
-        </div>
-      </div>
-      <div class="spark" id="spark" aria-hidden="true"></div>
-      <p class="spark-cap">آخر ٦ شهور</p>
-    </div>
-  </section>
-
   <footer>
     <span class="f-brand">أيامي</span>
     <p>كل يوم صفحة جديدة.</p>
+    <button class="admin-link" id="adminLink" type="button">لوحة التحكم</button>
   </footer>
 </main>
 
+<!-- ============ لوحة التحكم ============ -->
+<div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+<aside class="sheet" id="sheet" aria-hidden="true" aria-label="لوحة التحكم">
+  <header class="sheet-top">
+    <h2>لوحة التحكم</h2>
+    <button class="sheet-x" id="sheetClose" type="button" aria-label="إغلاق">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </header>
+
+  <div class="sheet-body">
+    <p class="sheet-state" id="cloudState">جارٍ التحميل…</p>
+
+    <section class="field-group">
+      <label class="field"><span>الاسم</span><input id="inName" type="text" autocomplete="off"></label>
+      <label class="field"><span>تحية الصباح</span><input id="inGreetM" type="text" autocomplete="off"></label>
+      <label class="field"><span>تحية المساء</span><input id="inGreetE" type="text" autocomplete="off"></label>
+      <label class="field"><span>سطر الترحيب</span><input id="inLede" type="text" autocomplete="off"></label>
+    </section>
+
+    <section class="edit-block">
+      <div class="edit-head">
+        <h3>الصلوات</h3>
+        <button class="mini-add" type="button" data-add="prayers">+ إضافة</button>
+      </div>
+      <ul class="edit-list" id="edPrayers"></ul>
+    </section>
+
+    <section class="edit-block">
+      <div class="edit-head">
+        <h3>العادات</h3>
+        <button class="mini-add" type="button" data-add="habits">+ إضافة</button>
+      </div>
+      <ul class="edit-list" id="edHabits"></ul>
+    </section>
+
+    <section class="auth-box" id="authBox" hidden>
+      <h3>دخول لحفظ التعديلات</h3>
+      <label class="field"><span>البريد</span><input id="authEmail" type="email" autocomplete="username"></label>
+      <label class="field"><span>كلمة السر</span><input id="authPass" type="password" autocomplete="current-password"></label>
+      <div class="auth-row">
+        <button class="btn" id="authBtn" type="button">دخول</button>
+        <span class="auth-msg" id="authMsg"></span>
+      </div>
+    </section>
+
+    <div class="sheet-actions">
+      <button class="btn primary" id="saveBtn" type="button">حفظ</button>
+      <button class="btn" id="resetBtn" type="button">رجوع للأصل</button>
+      <span class="save-msg" id="saveMsg"></span>
+    </div>
+
+    <p class="sheet-hint" id="modeHint"></p>
+  </div>
+</aside>
+
+<script src="firebase-config.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

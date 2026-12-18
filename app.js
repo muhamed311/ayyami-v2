@@ -1,121 +1,92 @@
-/* أيامي — شاشة اليوم */
+/* أيامي — شاشة اليوم + لوحة التحكم */
 (() => {
   'use strict';
 
   const AR = '٠١٢٣٤٥٦٧٨٩';
   const ar = n => String(n).replace(/[0-9]/g, d => AR[+d]);
-  const group = n => ar(n).replace(/\B(?=(?:[٠-٩]{3})+(?![٠-٩]))/g, '٬');
+  const $ = id => document.getElementById(id);
 
-  const PRAYERS = [
-    { id: 'fajr',    name: 'الفجر',   t: '05:12' },
-    { id: 'dhuhr',   name: 'الظهر',   t: '11:52' },
-    { id: 'asr',     name: 'العصر',   t: '14:52' },
-    { id: 'maghrib', name: 'المغرب',  t: '17:05' },
-    { id: 'isha',    name: 'العشاء',  t: '18:25' }
-  ];
-
-  const HABITS = [
-    { id: 'quran', name: 'ورد القرآن',    meta: '٢٠ دقيقة · جزء' },
-    { id: 'dates', name: 'التمر سبع حبات', meta: 'مع القهوة السادة' },
-    { id: 'study', name: 'مذاكرة',         meta: 'ساعة على الأقل' },
-    { id: 'sport', name: 'رياضة',          meta: '٢٠ دقيقة مشي' },
-    { id: 'sleep', name: 'النوم قبل ١٢',   meta: '٧ ساعات كفاية' }
-  ];
-
-  const TASKS = [
-    { id: 't1', name: 'بوليصة شحن لعميل أخميم', meta: '٩:٣٠ ص' },
-    { id: 't2', name: 'مراجعة أهداف الأسبوع',    meta: '٤:٠٠ م' },
-    { id: 't3', name: 'مكالمة مع عميل جديد',     meta: '٧:٠٠ م' }
-  ];
-
-  const GOALS = [
-    { name: 'أول ٣ عملاء للتصميم', pct: 33, sub: '١ من ٣ · اتبعت العرض لعميلين' },
-    { name: 'تعلّم JavaScript',     pct: 20, sub: 'خلصت HTML و CSS' },
-    { name: 'وزن ٧٥ كجم',           pct: 45, sub: 'ناقص ٦ كجم' }
-  ];
-
-  const MONEY = { left: 3280, in: 6400, out: 3120, spark: [.34, .52, .40, .68, .58, .95] };
-
-  const STORE = 'ayyami.v2.day';
-  const todayKey = () => new Date().toISOString().slice(0, 10);
-
-  /* ---------- الحالة ---------- */
-  let state = { day: todayKey(), done: { fajr: 1, quran: 1, dates: 1, sport: 1 } };
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORE) || 'null');
-    if (raw && raw.day === todayKey() && raw.done) state = raw;
-  } catch (e) {}
-  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} };
-
-  /* ---------- أدوات ---------- */
-  const h12 = (hhmm) => {
-    const [h, m] = hhmm.split(':').map(Number);
-    const suffix = h < 12 ? 'ص' : 'م';
-    const hr = h % 12 === 0 ? 12 : h % 12;
-    return `${ar(hr)}:${ar(String(m).padStart(2, '0'))} ${suffix}`;
+  /* ============ البيانات الافتراضية ============ */
+  const DEFAULT_CFG = {
+    name: 'محمد',
+    greetM: 'صباح الخير،',
+    greetE: 'مساء الخير،',
+    lede: 'عشر عادات صغيرة، ويوم واحد. ابدأ بواحدة وخلي الباقي يمشي وراها.',
+    prayersTitle: 'الصلوات الخمس',
+    habitsTitle: 'عادات اليوم',
+    prayers: [
+      { id: 'fajr',    name: 'الفجر',   time: '05:12' },
+      { id: 'dhuhr',   name: 'الظهر',   time: '11:52' },
+      { id: 'asr',     name: 'العصر',   time: '14:52' },
+      { id: 'maghrib', name: 'المغرب',  time: '17:05' },
+      { id: 'isha',    name: 'العشاء',  time: '18:25' }
+    ],
+    habits: [
+      { id: 'quran', name: 'ورد القرآن',    meta: '٢٠ دقيقة · جزء' },
+      { id: 'dates', name: 'التمر سبع حبات', meta: 'مع القهوة السادة' },
+      { id: 'study', name: 'مذاكرة',         meta: 'ساعة على الأقل' },
+      { id: 'sport', name: 'رياضة',          meta: '٢٠ دقيقة مشي' },
+      { id: 'sleep', name: 'النوم قبل ١٢',   meta: '٧ ساعات كفاية' }
+    ]
   };
 
-  function buildRow(item, cls, withTime) {
-    const li = document.createElement('li');
-    li.className = 'row' + (cls ? ' ' + cls : '') + (state.done[item.id] ? ' on' : '');
-    li.innerHTML =
-      `<button class="mark" type="button" role="switch" aria-checked="${state.done[item.id] ? 'true' : 'false'}" aria-label="${item.name}"></button>` +
-      `<div class="row-main"><span class="row-name">${item.name}</span>` +
-      (item.meta || withTime ? `<span class="row-meta">${item.meta || h12(item.t)}</span>` : '') +
-      `</div>`;
-    const btn = li.querySelector('.mark');
-    btn.addEventListener('click', () => {
-      if (state.done[item.id]) delete state.done[item.id];
-      else state.done[item.id] = 1;
-      li.classList.toggle('on', !!state.done[item.id]);
-      btn.setAttribute('aria-checked', state.done[item.id] ? 'true' : 'false');
-      save();
-      renderScore();
-      renderCounts();
-    });
-    return li;
+  const LS_CFG = 'ayyami.v2.cfg';
+  const LS_DAY = 'ayyami.v2.day';
+  const LS_THEME = 'ayyami.v2.theme';
+
+  const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const uid = () => 'x' + Math.random().toString(36).slice(2, 8);
+
+  const pad2 = n => String(n).padStart(2, '0');
+  const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
+
+  /* ============ الحالة ============ */
+  let day = todayKey();
+  let cfg = normalize(readJSON(LS_CFG));
+  let done = {};
+  {
+    const saved = readJSON(LS_DAY);
+    if (saved && saved.day === day) done = saved.done || {};
+    else if (!saved) done = { fajr: 1, quran: 1, dates: 1, sport: 1 }; /* أول مرة بس */
   }
 
-  /* ---------- الرسم ---------- */
-  const prayerRows = document.getElementById('prayerRows');
-  PRAYERS.forEach(p => prayerRows.appendChild(buildRow(p, '', true)));
+  function normalize(raw) {
+    const base = clone(DEFAULT_CFG);
+    if (!raw || typeof raw !== 'object') return base;
+    const out = Object.assign(base, raw);
+    out.prayers = Array.isArray(raw.prayers) ? raw.prayers.filter(p => p && p.name) : base.prayers;
+    out.habits = Array.isArray(raw.habits) ? raw.habits.filter(h => h && h.name) : base.habits;
+    out.prayers.forEach(p => { if (!p.id) p.id = uid(); if (!/^\d\d:\d\d$/.test(p.time || '')) p.time = '12:00'; });
+    out.habits.forEach(h => { if (!h.id) h.id = uid(); });
+    return out;
+  }
 
-  const habitRows = document.getElementById('habitRows');
-  HABITS.forEach(h => habitRows.appendChild(buildRow(h, 'habit')));
+  const saveLocal = () => { writeJSON(LS_CFG, cfg); writeJSON(LS_DAY, { day, done }); };
 
-  const taskRows = document.getElementById('taskRows');
-  TASKS.forEach(t => taskRows.appendChild(buildRow(t)));
+  /* ============ أدوات ============ */
+  const h12 = (hhmm) => {
+    const [h, m] = String(hhmm).split(':').map(Number);
+    if (isNaN(h) || isNaN(m)) return '';
+    const suffix = h < 12 ? 'ص' : 'م';
+    const hr = h % 12 === 0 ? 12 : h % 12;
+    return `${ar(hr)}:${ar(pad2(m))} ${suffix}`;
+  };
+  const mins = (hhmm) => { const [h, m] = String(hhmm).split(':').map(Number); return (h || 0) * 60 + (m || 0); };
 
-  const goalList = document.getElementById('goalList');
-  GOALS.forEach(g => {
-    const li = document.createElement('li');
-    li.className = 'goal reveal';
-    li.innerHTML =
-      `<div class="goal-top"><span class="goal-name">${g.name}</span><span class="goal-pct">${ar(g.pct)}٪</span></div>` +
-      `<div class="track-line"><i data-pct="${g.pct}"></i></div>` +
-      `<p class="goal-sub">${g.sub}</p>`;
-    goalList.appendChild(li);
-  });
-
-  document.getElementById('moneyLeft').textContent = group(MONEY.left);
-
-  const spark = document.getElementById('spark');
-  MONEY.spark.forEach((v, i) => {
-    const b = document.createElement('i');
-    b.dataset.h = String(Math.round(v * 100));
-    if (i === MONEY.spark.length - 1) b.className = 'now';
-    spark.appendChild(b);
-  });
-
-  /* ---------- النتيجة ---------- */
+  /* ============ الرسم ============ */
   const RING_LEN = 616;
-  const ring = document.getElementById('ring');
+  const ring = $('ring');
   const ringGlow = document.querySelector('.bar-glow');
-  const scoreNum = document.getElementById('scoreNum');
-  let shown = 0;
+  const scoreNum = $('scoreNum');
+  let shown = -1;
+
+  const totalItems = () => cfg.prayers.length + cfg.habits.length;
+  const doneCount = () => [...cfg.prayers, ...cfg.habits].filter(i => done[i.id]).length;
 
   function countTo(target) {
-    const from = shown;
+    const from = shown < 0 ? 0 : shown;
     shown = target;
     const start = performance.now();
     const dur = 620;
@@ -127,120 +98,351 @@
     })(start);
   }
 
-  function renderScore() {
-    const total = PRAYERS.length + HABITS.length;
-    const done = [...PRAYERS, ...HABITS].filter(i => state.done[i.id]).length;
-    countTo(done);
-    const offset = RING_LEN - (RING_LEN * done) / total;
+  function paintRing(n) {
+    const t = Math.max(1, totalItems());
+    const offset = RING_LEN - (RING_LEN * n) / t;
     ring.style.strokeDashoffset = offset;
     ringGlow.style.strokeDashoffset = offset;
   }
 
-  function renderCounts() {
-    const p = PRAYERS.filter(i => state.done[i.id]).length;
-    const h = HABITS.filter(i => state.done[i.id]).length;
-    const t = TASKS.filter(i => state.done[i.id]).length;
-    document.getElementById('prayerCount').textContent = `${ar(p)} من ${ar(PRAYERS.length)}`;
-    const topScore = document.getElementById('topScore');
-    if (topScore) topScore.textContent = ar(p + h);
-    document.getElementById('habitCount').textContent = `${ar(h)} من ${ar(HABITS.length)}`;
-    document.getElementById('taskCount').textContent = `${ar(t)} من ${ar(TASKS.length)}`;
+  function renderScore(animate = true) {
+    const n = doneCount();
+    if (animate) countTo(n); else { shown = n; scoreNum.textContent = ar(n); }
+    paintRing(n);
   }
 
-  /* ---------- التاريخ والتحية ---------- */
-  const now = new Date();
-  const hour = now.getHours();
-  const greet = hour < 16 ? 'صباح الخير،' : 'مساء الخير،';
-  document.querySelector('.hero h1').innerHTML = `${greet}<br><em id="nameLine">محمد</em>`;
+  function rowEl(item, kind) {
+    const li = document.createElement('li');
+    li.className = 'row' + (kind === 'habit' ? ' habit' : '') + (done[item.id] ? ' on' : '');
+    const meta = kind === 'habit' ? (item.meta || '') : h12(item.time);
+    li.innerHTML =
+      `<button class="mark" type="button" role="switch" aria-checked="${done[item.id] ? 'true' : 'false'}" aria-label="${esc(item.name)}"></button>` +
+      `<div class="row-main"><span class="row-name">${esc(item.name)}</span>` +
+      (meta ? `<span class="row-meta">${esc(meta)}</span>` : '') +
+      `</div>`;
+    li.querySelector('.mark').addEventListener('click', () => {
+      if (done[item.id]) delete done[item.id];
+      else done[item.id] = 1;
+      li.classList.toggle('on', !!done[item.id]);
+      li.querySelector('.mark').setAttribute('aria-checked', done[item.id] ? 'true' : 'false');
+      saveLocal(); renderScore(); renderCounts(); persistState();
+    });
+    return li;
+  }
 
-  const dayFmt = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
-  const fullFmt = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    document.getElementById('heroDate').textContent = fullFmt.format(now);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  /* ---------- الصلاة الجاية ---------- */
-  function nextPrayer() {
-    const n = new Date();
-    const mins = n.getHours() * 60 + n.getMinutes();
-    for (const p of PRAYERS) {
-      const [h, m] = p.t.split(':').map(Number);
-      if (h * 60 + m > mins) return { p, left: h * 60 + m - mins };
-    }
-    const [h, m] = PRAYERS[0].t.split(':').map(Number);
-    return { p: PRAYERS[0], left: 24 * 60 - mins + h * 60 + m };
+  function renderRows() {
+    const pr = $('prayerRows'), hr = $('habitRows');
+    pr.innerHTML = ''; hr.innerHTML = '';
+    cfg.prayers.forEach(p => pr.appendChild(rowEl(p, 'prayer')));
+    cfg.habits.forEach(h => hr.appendChild(rowEl(h, 'habit')));
+  }
+
+  function renderCounts() {
+    const p = cfg.prayers.filter(i => done[i.id]).length;
+    const h = cfg.habits.filter(i => done[i.id]).length;
+    $('prayerCount').textContent = `${ar(p)} من ${ar(cfg.prayers.length)}`;
+    $('habitCount').textContent = `${ar(h)} من ${ar(cfg.habits.length)}`;
+    $('topScore').textContent = ar(p + h);
+    $('topTotal').textContent = ar(totalItems());
+    $('dialTotal').textContent = ar(totalItems());
   }
 
   function renderNext() {
-    const { p, left } = nextPrayer();
-    document.getElementById('npName').textContent = p.name;
-    document.getElementById('npTime').textContent = h12(p.t);
+    const now = new Date();
+    const m = now.getHours() * 60 + now.getMinutes();
+    const sorted = [...cfg.prayers].sort((a, b) => mins(a.time) - mins(b.time));
+    const box = document.querySelector('.hero-side');
+    if (!sorted.length) { box.style.display = 'none'; return; }
+    box.style.display = '';
+    let next = sorted.find(p => mins(p.time) > m);
+    let left;
+    if (next) left = mins(next.time) - m;
+    else { next = sorted[0]; left = 24 * 60 - m + mins(next.time); }
+    $('npName').textContent = next.name;
+    $('npTime').textContent = h12(next.time);
     const hh = Math.floor(left / 60), mm = left % 60;
-    const txt = hh > 0 ? `بعد ${ar(hh)} ساعة${mm ? ' و' + ar(mm) + ' دقيقة' : ''}` : `بعد ${ar(mm)} دقيقة`;
-    document.getElementById('npLeft').textContent = txt;
+    $('npLeft').textContent = hh > 0 ? `بعد ${ar(hh)} ساعة${mm ? ' و' + ar(mm) + ' دقيقة' : ''}` : `بعد ${ar(mm)} دقيقة`;
   }
 
-  /* ---------- سلسلة الأيام ---------- */
-  const streakDots = document.getElementById('streakDots');
-  if (streakDots) {
-    for (let i = 0; i < 7; i++) {
-      const d = document.createElement('i');
-      if (i < 7) d.className = 'on';
-      if (i === 6) d.className = 'on now';
-      streakDots.appendChild(d);
-    }
+  function renderHeader() {
+    $('nameLine').textContent = cfg.name || '';
+    const h = new Date().getHours();
+    $('greetLine').textContent = h < 16 ? (cfg.greetM || 'صباح الخير،') : (cfg.greetE || 'مساء الخير،');
+    $('ledeLine').textContent = cfg.lede || '';
+    $('prayersTitle').textContent = cfg.prayersTitle || 'الصلوات الخمس';
+    $('habitsTitle').textContent = cfg.habitsTitle || 'عادات اليوم';
   }
 
-  /* ---------- خط اليوم ---------- */
-  const dayline = document.getElementById('dayline');
-  if (dayline) {
-    const n = new Date();
-    const pct = ((n.getHours() * 60 + n.getMinutes()) / 1440) * 100;
-    setTimeout(() => { dayline.style.width = pct.toFixed(2) + '%'; }, 80);
+  function renderAll(animate = true) {
+    renderHeader(); renderRows(); renderCounts(); renderScore(animate); renderNext();
   }
 
-  /* ---------- الظهور عند التمرير ---------- */
+  /* ============ التاريخ + خط اليوم + السلسلة ============ */
+  const now0 = new Date();
+  $('heroDate').textContent = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now0);
+
+  const dayline = $('dayline');
+  setTimeout(() => {
+    const pct = ((now0.getHours() * 60 + now0.getMinutes()) / 1440) * 100;
+    dayline.style.width = pct.toFixed(2) + '%';
+  }, 80);
+
+  const dots = $('streakDots');
+  for (let i = 0; i < 7; i++) { const d = document.createElement('i'); d.className = 'on'; dots.appendChild(d); }
+
+  /* ============ الوضع الليلي/النهاري ============ */
+  const themeBtn = $('themeBtn');
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+
+  function applyTheme(t, remember) {
+    document.documentElement.setAttribute('data-theme', t);
+    if (themeMeta) themeMeta.setAttribute('content', t === 'light' ? '#F8F3E9' : '#0B0907');
+    themeBtn.setAttribute('aria-pressed', t === 'light' ? 'true' : 'false');
+    themeBtn.setAttribute('aria-label', t === 'light' ? 'الوضع الليلي' : 'الوضع النهاري');
+    if (remember) { try { localStorage.setItem(LS_THEME, t); } catch (e) {} }
+  }
+  themeBtn.addEventListener('click', () => {
+    applyTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light', true);
+  });
+  applyTheme(document.documentElement.getAttribute('data-theme') || 'dark', false);
+
+  /* ============ الظهور عند التمرير ============ */
   const io = new IntersectionObserver((entries) => {
     entries.forEach(e => {
       if (!e.isIntersecting) return;
       e.target.classList.add('in');
       io.unobserve(e.target);
-      const bar = e.target.querySelector?.('.track-line i');
-      if (bar) requestAnimationFrame(() => { bar.style.width = bar.dataset.pct + '%'; });
-      if (e.target === document.getElementById('money')) {
-        document.querySelectorAll('.spark i').forEach((b, i) => {
-          setTimeout(() => { b.style.height = b.dataset.h + '%'; }, 120 + i * 90);
-        });
-      }
     });
   }, { threshold: 0.16, rootMargin: '0px 0px -6% 0px' });
-
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
-  /* ---------- الهيدر ---------- */
   const top = document.querySelector('.top');
   const onScroll = () => top.classList.toggle('stuck', window.scrollY > 12);
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  /* ---------- البداية ---------- */
+  /* ============ لوحة التحكم ============ */
+  const sheet = $('sheet');
+  const backdrop = $('sheetBackdrop');
+  const cloudStateEl = $('cloudState');
+  const saveMsg = $('saveMsg');
+  const authBox = $('authBox');
+  const authMsg = $('authMsg');
+  const modeHint = $('modeHint');
+  let dirty = false;
+
+  function openSheet() {
+    fillForm();
+    sheet.classList.add('open');
+    sheet.setAttribute('aria-hidden', 'false');
+    backdrop.hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+  function closeSheet() {
+    sheet.classList.remove('open');
+    sheet.setAttribute('aria-hidden', 'true');
+    backdrop.hidden = true;
+    document.body.style.overflow = '';
+    dirty = false;
+  }
+  $('adminLink').addEventListener('click', openSheet);
+  $('sheetClose').addEventListener('click', closeSheet);
+  backdrop.addEventListener('click', closeSheet);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('open')) closeSheet(); });
+  if (new URLSearchParams(location.search).get('admin') === '1') setTimeout(openSheet, 400);
+
+  function fillForm() {
+    $('inName').value = cfg.name || '';
+    $('inGreetM').value = cfg.greetM || '';
+    $('inGreetE').value = cfg.greetE || '';
+    $('inLede').value = cfg.lede || '';
+    renderEditor();
+  }
+
+  function renderEditor() {
+    const box = $('edPrayers'), box2 = $('edHabits');
+    box.innerHTML = ''; box2.innerHTML = '';
+    cfg.prayers.forEach((p, i) => box.appendChild(editRow(p, 'prayers', i, true)));
+    cfg.habits.forEach((h, i) => box2.appendChild(editRow(h, 'habits', i, false)));
+  }
+
+  function editRow(item, list, i, withTime) {
+    const li = document.createElement('li');
+    li.className = 'edit-row';
+    li.innerHTML =
+      `<input class="e-name" type="text" value="${esc(item.name)}" aria-label="الاسم">` +
+      (withTime
+        ? `<input class="e-time" type="time" value="${esc(item.time || '12:00')}" aria-label="الوقت">`
+        : `<input class="e-meta" type="text" value="${esc(item.meta || '')}" placeholder="وصف قصير" aria-label="وصف">`) +
+      `<div class="edit-tools">` +
+        `<button type="button" data-act="up" data-list="${list}" data-i="${i}" aria-label="فوق">↑</button>` +
+        `<button type="button" data-act="down" data-list="${list}" data-i="${i}" aria-label="تحت">↓</button>` +
+        `<button type="button" class="del" data-act="del" data-list="${list}" data-i="${i}" aria-label="حذف">✕</button>` +
+      `</div>`;
+    li.querySelector('.e-name').addEventListener('input', e => { cfg[list][i].name = e.target.value; dirty = true; });
+    if (withTime) li.querySelector('.e-time').addEventListener('input', e => { cfg[list][i].time = e.target.value; dirty = true; });
+    else li.querySelector('.e-meta').addEventListener('input', e => { cfg[list][i].meta = e.target.value; dirty = true; });
+    return li;
+  }
+
+  sheet.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    const { act, list, i } = btn.dataset;
+    const idx = +i;
+    if (act === 'del') cfg[list].splice(idx, 1);
+    if (act === 'up' && idx > 0) [cfg[list][idx - 1], cfg[list][idx]] = [cfg[list][idx], cfg[list][idx - 1]];
+    if (act === 'down' && idx < cfg[list].length - 1) [cfg[list][idx + 1], cfg[list][idx]] = [cfg[list][idx], cfg[list][idx + 1]];
+    dirty = true;
+    renderEditor(); renderAll(false);
+  });
+
+  document.querySelectorAll('[data-add]').forEach(btn => btn.addEventListener('click', () => {
+    const list = btn.dataset.add;
+    if (list === 'prayers') cfg.prayers.push({ id: uid(), name: 'صلاة جديدة', time: '12:00' });
+    else cfg.habits.push({ id: uid(), name: 'عادة جديدة', meta: '' });
+    dirty = true;
+    renderEditor(); renderAll(false);
+  }));
+
+  [['inName', 'name'], ['inGreetM', 'greetM'], ['inGreetE', 'greetE'], ['inLede', 'lede']].forEach(([id, key]) => {
+    $(id).addEventListener('input', e => { cfg[key] = e.target.value; dirty = true; renderHeader(); });
+  });
+
+  function flash(el, txt, ok = true) {
+    el.textContent = txt;
+    el.classList.toggle('bad', !ok);
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.textContent = ''; }, 4000);
+  }
+
+  $('saveBtn').addEventListener('click', async () => {
+    dirty = false;
+    saveLocal();
+    renderAll(false);
+    const r = await pushAll();
+    flash(saveMsg, r.msg, r.ok);
+  });
+
+  $('resetBtn').addEventListener('click', async () => {
+    cfg = clone(DEFAULT_CFG);
+    dirty = true;
+    fillForm(); renderAll(false);
+    const r = await pushAll();
+    flash(saveMsg, r.msg, r.ok);
+  });
+
+  /* ============ Firebase ============ */
+  const FB = window.AYYAMI_FIREBASE || {};
+  const cloudOn = !!(FB.apiKey && FB.projectId && FB.appId);
+  let cloud = null;
+  let authed = false;
+
+  function setCloudState(kind, extra) {
+    if (!cloudOn) {
+      cloudStateEl.textContent = 'الحفظ دلوقتي في المتصفح بس — عشان تفتح من أي جهاز املا firebase-config.js';
+      cloudStateEl.dataset.kind = 'local';
+      modeHint.textContent = 'لما تضيف مفاتيح Firebase، كل تعديل هيتحفظ في السحابة ويفتح على أي جهاز.';
+      return;
+    }
+    const map = {
+      cloud: 'متصل بالسحابة ✓',
+      ready: 'السحابة جاهزة — سجّل الدخول عشان تحفظ',
+      error: 'مشكلة في الاتصال: ' + (extra || ''),
+      local: 'الحفظ في المتصفح بس'
+    };
+    cloudStateEl.textContent = map[kind] || '';
+    cloudStateEl.dataset.kind = kind;
+  }
+
+  async function initCloud() {
+    if (!cloudOn) { setCloudState('local'); return; }
+    try {
+      const V = 'https://www.gstatic.com/firebasejs/10.12.5/';
+      const appMod = await import(V + 'firebase-app.js');
+      const fsMod = await import(V + 'firebase-firestore.js');
+      const authMod = await import(V + 'firebase-auth.js');
+      const app = appMod.initializeApp(FB);
+      const db = fsMod.getFirestore(app);
+      const auth = authMod.getAuth(app);
+      const ref = fsMod.doc(db, 'ayyami', FB.roomId || 'main');
+      cloud = { fsMod, authMod, db, auth, ref };
+      authBox.hidden = false;
+      setCloudState('ready');
+
+      fsMod.onSnapshot(ref, (snap) => {
+        if (!snap.exists()) return;
+        const d = snap.data() || {};
+        if (sheet.classList.contains('open') && dirty) return;
+        if (d.cfg) { cfg = normalize(d.cfg); writeJSON(LS_CFG, cfg); }
+        if (d.doneDay === day && d.doneItems) { done = d.doneItems; writeJSON(LS_DAY, { day, done }); }
+        renderAll(false);
+        if (sheet.classList.contains('open')) fillForm();
+        setCloudState('cloud');
+      }, (err) => setCloudState('error', err.code || err.message));
+
+      authMod.onAuthStateChanged(auth, (u) => {
+        authed = !!u;
+        if (u) {
+          authMsg.textContent = 'مسجّل دخول: ' + (u.email || '');
+          authMsg.classList.remove('bad');
+        } else if (!authMsg.textContent) {
+          authMsg.textContent = '';
+        }
+        setCloudState(u ? 'cloud' : 'ready');
+      });
+    } catch (e) {
+      setCloudState('error', e.message);
+    }
+  }
+
+  $('authBtn').addEventListener('click', async () => {
+    if (!cloud) return;
+    const email = $('authEmail').value.trim();
+    const pass = $('authPass').value;
+    if (!email || !pass) { authMsg.textContent = 'اكتب البريد وكلمة السر'; authMsg.classList.add('bad'); return; }
+    authMsg.textContent = 'بيدخل…';
+    try {
+      await cloud.authMod.signInWithEmailAndPassword(cloud.auth, email, pass);
+      authMsg.textContent = 'تم الدخول ✓';
+      authMsg.classList.remove('bad');
+      $('authPass').value = '';
+      setCloudState('cloud');
+    } catch (e) {
+      authMsg.textContent = 'مش قادر أدخل: ' + (e.code || e.message);
+      authMsg.classList.add('bad');
+    }
+  });
+
+  async function pushAll() {
+    saveLocal();
+    if (!cloud) return { ok: true, msg: 'اتحفظ في المتصفح' };
+    try {
+      await cloud.fsMod.setDoc(cloud.ref, { cfg, doneDay: day, doneItems: done, updatedAt: Date.now() }, { merge: true });
+      return { ok: true, msg: 'اتحفظ في السحابة ✓' };
+    } catch (e) {
+      const denied = String(e.code || '').includes('permission-denied');
+      return { ok: false, msg: denied ? 'محتاج تسجّل الدخول الأول عشان تحفظ' : 'مش قادر أحفظ: ' + (e.code || e.message) };
+    }
+  }
+
+  let pushTimer = null;
+  function persistState() {
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(() => { pushAll(); }, 900);
+  }
+
+  /* ============ البداية ============ */
+  renderAll(false);
+  initCloud();
+  setInterval(renderNext, 30000);
+
   const still = new URLSearchParams(location.search).has('still');
   if (still) {
     document.body.classList.add('still');
     document.querySelectorAll('.reveal').forEach(el => el.classList.add('in'));
-    document.querySelectorAll('.track-line i').forEach(b => { b.style.width = b.dataset.pct + '%'; });
-    document.querySelectorAll('.spark i').forEach(b => { b.style.height = b.dataset.h + '%'; });
-    const total0 = PRAYERS.length + HABITS.length;
-    const done0 = [...PRAYERS, ...HABITS].filter(i => state.done[i.id]).length;
-    const off0 = RING_LEN - (RING_LEN * done0) / total0;
-    ring.style.strokeDashoffset = off0;
-    ringGlow.style.strokeDashoffset = off0;
-    shown = done0;
-    scoreNum.textContent = ar(done0);
-  } else {
-    renderScore();
-    setTimeout(() => renderScore(), 60);
+    renderAll(false);
   }
-
-  renderCounts();
-  renderNext();
-  setInterval(renderNext, 30000);
 })();
