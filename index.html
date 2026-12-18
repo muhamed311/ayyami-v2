@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@400;500;600;700&family=Readex+Pro:wght@200;300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="gated">
 <div class="dayline" id="dayline" aria-hidden="true"></div>
 <div class="aura" aria-hidden="true"></div>
 <div class="grain" aria-hidden="true"></div>
@@ -107,6 +107,31 @@
     <button class="admin-link" id="adminLink" type="button">لوحة التحكم</button>
   </footer>
 </main>
+
+
+<!-- ============ شاشة الدخول ============ -->
+<div class="gate" id="gate">
+  <div class="gate-inner">
+    <div class="gate-top">
+      <span class="brand">أيامي</span>
+      <button class="theme" id="gateTheme" type="button" aria-label="تبديل الوضع">
+        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>
+        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M20 14.4A8.2 8.2 0 0 1 9.6 4a8.4 8.4 0 1 0 10.4 10.4Z"/></svg>
+      </button>
+    </div>
+    <div class="gate-body">
+      <h1 class="gate-title">أهلاً بيك</h1>
+      <p class="gate-sub">سجّل الدخول عشان تشوف يومك من أي جهاز.</p>
+      <div class="gate-form" id="gateForm" hidden>
+        <label class="field"><span>البريد</span><input id="gateEmail" type="email" autocomplete="username" dir="ltr"></label>
+        <label class="field"><span>كلمة السر</span><input id="gatePass" type="password" autocomplete="current-password" dir="ltr"></label>
+        <button class="btn primary gate-btn" id="gateBtn" type="button">دخول</button>
+        <p class="gate-msg" id="gateMsg"></p>
+      </div>
+      <p class="gate-check" id="gateCheck">جارٍ التحقق…</p>
+    </div>
+  </div>
+</div>
 
 <!-- ============ لوحة التحكم ============ -->
 <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
