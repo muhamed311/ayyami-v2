@@ -575,6 +575,7 @@
   let cloud = null;
   let authed = false;
   let pushedOnce = false;
+  let authResolved = false;
 
   function describeError(e) {
     const code = String((e && (e.code || e.message)) || '');
@@ -601,8 +602,61 @@
     cloudStateEl.dataset.kind = kind;
   }
 
+  const gate = $('gate'), gateForm = $('gateForm'), gateCheck = $('gateCheck'),
+        gateMsg = $('gateMsg'), gateBtn = $('gateBtn'),
+        gateEmail = $('gateEmail'), gatePass = $('gatePass'), gateTheme = $('gateTheme');
+
+  function authError(code) {
+    const c = String(code || '');
+    if (c.indexOf('invalid-email') > -1) return 'البريد مش مكتوب صح';
+    if (c.indexOf('user-not-found') > -1 || c.indexOf('wrong-password') > -1 || c.indexOf('invalid-credential') > -1) return 'البريد أو كلمة السر مش صح';
+    if (c.indexOf('too-many-requests') > -1) return 'محاولات كتير — استنى شوية وجرب تاني';
+    if (c.indexOf('network') > -1) return 'مفيش اتصال بالنت';
+    return 'مش قادر أدخل — ' + c;
+  }
+
+  function gateLogin() {
+    gateMsg.textContent = '';
+    const email = (gateEmail.value || '').trim();
+    const pass = gatePass.value || '';
+    if (!email || !pass) { gateMsg.textContent = 'اكتب البريد وكلمة السر'; return; }
+    gateBtn.disabled = true;
+    gateBtn.textContent = 'بيدخل…';
+    cloud.authMod.signInWithEmailAndPassword(cloud.auth, email, pass)
+      .catch(e => { gateMsg.textContent = authError(e.code); })
+      .then(() => { gateBtn.disabled = false; gateBtn.textContent = 'دخول'; });
+  }
+
+  if (gateBtn) gateBtn.addEventListener('click', gateLogin);
+  if (gatePass) gatePass.addEventListener('keydown', e => { if (e.key === 'Enter') gateLogin(); });
+  if (gateEmail) gateEmail.addEventListener('keydown', e => { if (e.key === 'Enter') gateLogin(); });
+  if (gateTheme) gateTheme.addEventListener('click', () => {
+    const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    applyTheme(next, true);
+  });
+
+  function setGate(state) {
+    if (!gate) return;
+    if (state === 'checking') {
+      gate.hidden = false; gateForm.hidden = true; gateCheck.hidden = false;
+      document.body.classList.add('gated');
+    } else if (state === 'login') {
+      gate.hidden = false; gateForm.hidden = false; gateCheck.hidden = true;
+      document.body.classList.add('gated');
+    } else {
+      gate.hidden = true;
+      document.body.classList.remove('gated');
+    }
+  }
+
   async function initCloud() {
-    if (!cloudOn) { setCloudState('local'); return; }
+    if (!cloudOn) {
+      setCloudState('local');
+      if (gateCheck) gateCheck.textContent = 'إعدادات Firebase ناقصة — لازم المفاتيح في firebase-config.js';
+      return;
+    }
+    setGate('checking');
+    setTimeout(() => { if (!authResolved) setGate('login'); }, 3500);
     try {
       const V = 'https://www.gstatic.com/firebasejs/10.12.5/';
       const appMod = await import(V + 'firebase-app.js');
@@ -613,7 +667,7 @@
       const auth = authMod.getAuth(app);
       const ref = fsMod.doc(db, 'ayyami', FB.roomId || 'main');
       cloud = { fsMod, authMod, db, auth, ref };
-      authBox.hidden = false;
+      authBox.hidden = true;
       setCloudState('ready');
       loadHistory();
 
@@ -630,6 +684,8 @@
 
       authMod.onAuthStateChanged(auth, (u) => {
         authed = !!u;
+        authResolved = true;
+        setGate(u ? 'in' : 'login');
         if (u) {
           authMsg.textContent = 'مسجّل دخول: ' + (u.email || '');
           authMsg.classList.remove('bad');
