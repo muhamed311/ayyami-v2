@@ -38,6 +38,7 @@
   const LS_DAY = 'ayyami.v2.day';
   const LS_THEME = 'ayyami.v2.theme';
   const LS_TIMES = 'ayyami.v2.times';
+  const LS_HIST = 'ayyami.v2.history';
 
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -58,6 +59,7 @@
   }
 
   let liveTimes = null;
+  let hist = readJSON(LS_HIST) || {};
   const tOf = (p) => (cfg.autoTimes && liveTimes && liveTimes[p.id]) ? liveTimes[p.id] : p.time;
   const timesKey = () => todayKey() + '|' + cfg.lat + ',' + cfg.lng;
 
@@ -76,7 +78,7 @@
     return out;
   }
 
-  const saveLocal = () => { writeJSON(LS_CFG, cfg); writeJSON(LS_DAY, { day, done }); };
+  const saveLocal = () => { writeJSON(LS_CFG, cfg); writeJSON(LS_DAY, { day, done }); recordToday(); };
 
   /* ============ أدوات ============ */
   const h12 = (hhmm) => {
@@ -429,6 +431,128 @@
     });
   });
 
+  /* ============ سجل الأيام ============ */
+  const dateKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  const nameOf = (id) => {
+    const it = [...cfg.prayers, ...cfg.habits].find(x => x.id === id);
+    return it ? it.name : '';
+  };
+
+  let dayTimer = null;
+
+  function recordToday(allowPush) {
+    const items = Object.keys(done).filter(k => done[k]);
+    const rec = { items: items, n: items.length, total: totalItems() };
+    const prev = hist[day];
+    if (prev && JSON.stringify(prev) === JSON.stringify(rec)) return;
+    hist[day] = rec;
+    writeJSON(LS_HIST, hist);
+    if (allowPush !== false) {
+      clearTimeout(dayTimer);
+      dayTimer = setTimeout(pushDay, 800);
+    }
+    renderLog();
+  }
+
+  async function pushDay() {
+    if (!cloud) return;
+    const rec = hist[day];
+    if (!rec) return;
+    try {
+      const dref = cloud.fsMod.doc(cloud.db, 'ayyami', FB.roomId || 'main', 'days', day);
+      await cloud.fsMod.setDoc(dref, { doneItems: rec.items, done: rec.n, total: rec.total, updatedAt: Date.now() }, { merge: true });
+      const el = $('logState');
+      if (el) { el.textContent = 'السجل متزامن'; el.dataset.kind = 'ok'; }
+    } catch (e) {
+      const el = $('logState');
+      if (el) { el.textContent = describeError(e); el.dataset.kind = 'err'; }
+    }
+  }
+
+  async function loadHistory() {
+    if (!cloud) { renderLog(); return; }
+    try {
+      const col = cloud.fsMod.collection(cloud.db, 'ayyami', FB.roomId || 'main', 'days');
+      const snap = await cloud.fsMod.getDocs(col);
+      snap.forEach(d => {
+        const v = d.data() || {};
+        const items = Array.isArray(v.doneItems) ? v.doneItems : [];
+        hist[d.id] = { items: items, n: items.length, total: Number(v.total) || totalItems() };
+      });
+      writeJSON(LS_HIST, hist);
+      const el = $('logState');
+      if (el) { el.textContent = 'السجل متزامن'; el.dataset.kind = 'ok'; }
+    } catch (e) {
+      const el = $('logState');
+      if (el) { el.textContent = 'السجل محفوظ على الجهاز — ' + describeError(e); el.dataset.kind = 'err'; }
+    }
+    renderLog();
+  }
+
+  function computeLog() {
+    const keys = Object.keys(hist).filter(k => hist[k] && hist[k].total > 0);
+    const full = keys.filter(k => hist[k].n >= hist[k].total).sort();
+    const half = keys.filter(k => hist[k].n * 2 < hist[k].total);
+    let best = 0, run = 0, prev = null;
+    full.forEach(k => {
+      const d = new Date(k + 'T00:00:00');
+      if (prev && (d - prev) === 86400000) run++; else run = 1;
+      if (run > best) best = run;
+      prev = d;
+    });
+    let cur = 0;
+    const t = new Date();
+    for (let i = 0; i < 400; i++) {
+      const k = dateKey(t);
+      const h = hist[k];
+      if (h && h.total > 0 && h.n >= h.total) cur++;
+      else if (i > 0) break;
+      t.setDate(t.getDate() - 1);
+    }
+    return { cur: cur, best: best, full: full.length, half: half.length };
+  }
+
+  function showDay(k) {
+    const h = hist[k] || { items: [], n: 0, total: totalItems() };
+    const d = new Date(k + 'T00:00:00');
+    const label = new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+    const names = (h.items || []).map(nameOf).filter(Boolean);
+    $('calNote').textContent = h.n
+      ? label + ' — ' + ar(h.n) + ' من ' + ar(h.total) + (names.length ? ' · ' + names.join('، ') : '')
+      : label + ' — مفيش تعليم';
+  }
+
+  function renderLog() {
+    const s = computeLog();
+    if ($('stCur')) $('stCur').textContent = ar(s.cur);
+    if ($('stBest')) $('stBest').textContent = ar(s.best);
+    if ($('stFull')) $('stFull').textContent = ar(s.full);
+    if ($('stHalf')) $('stHalf').textContent = ar(s.half);
+    const cal = $('cal');
+    if (!cal) return;
+    cal.innerHTML = '';
+    const t = new Date();
+    const start = new Date(t.getFullYear(), t.getMonth(), t.getDate() - 29);
+    for (let i = 0; i < 30; i++) {
+      const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      const k = dateKey(d);
+      const h = hist[k];
+      const total = (h && h.total) || totalItems();
+      const n = h ? h.n : 0;
+      const ratio = total ? n / total : 0;
+      const lv = ratio >= 1 ? 3 : ratio >= 0.5 ? 2 : ratio > 0 ? 1 : 0;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cell' + (k === day ? ' today' : '');
+      b.dataset.lv = lv;
+      b.setAttribute('aria-label', k + ' — ' + n + '/' + total);
+      b.textContent = ar(d.getDate());
+      b.addEventListener('click', () => showDay(k));
+      cal.appendChild(b);
+    }
+    if ($('logCount')) $('logCount').textContent = ar(s.full) + ' يوم كامل';
+  }
+
   /* ============ Firebase ============ */
   const FB = window.AYYAMI_FIREBASE || {};
   const cloudOn = !!(FB.apiKey && FB.projectId && FB.appId);
@@ -474,6 +598,7 @@
       cloud = { fsMod, authMod, db, auth, ref };
       authBox.hidden = false;
       setCloudState('ready');
+      loadHistory();
 
       fsMod.onSnapshot(ref, (snap) => {
         if (!snap.exists()) return;
@@ -540,6 +665,8 @@
   /* ============ البداية ============ */
   renderAll(false);
   bootTimes();
+  recordToday(false);
+  renderLog();
   initCloud();
   setInterval(renderNext, 30000);
 
