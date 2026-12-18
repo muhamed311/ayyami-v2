@@ -14,6 +14,10 @@
     lede: 'عشر عادات صغيرة، ويوم واحد. ابدأ بواحدة وخلي الباقي يمشي وراها.',
     prayersTitle: 'الصلوات الخمس',
     habitsTitle: 'عادات اليوم',
+    autoTimes: true,
+    city: 'سوهاج',
+    lat: 26.5591,
+    lng: 31.6957,
     prayers: [
       { id: 'fajr',    name: 'الفجر',   time: '05:12' },
       { id: 'dhuhr',   name: 'الظهر',   time: '11:52' },
@@ -33,6 +37,7 @@
   const LS_CFG = 'ayyami.v2.cfg';
   const LS_DAY = 'ayyami.v2.day';
   const LS_THEME = 'ayyami.v2.theme';
+  const LS_TIMES = 'ayyami.v2.times';
 
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
@@ -52,6 +57,10 @@
     else if (!saved) done = { fajr: 1, quran: 1, dates: 1, sport: 1 }; /* أول مرة بس */
   }
 
+  let liveTimes = null;
+  const tOf = (p) => (cfg.autoTimes && liveTimes && liveTimes[p.id]) ? liveTimes[p.id] : p.time;
+  const timesKey = () => todayKey() + '|' + cfg.lat + ',' + cfg.lng;
+
   function normalize(raw) {
     const base = clone(DEFAULT_CFG);
     if (!raw || typeof raw !== 'object') return base;
@@ -59,6 +68,10 @@
     out.prayers = Array.isArray(raw.prayers) ? raw.prayers.filter(p => p && p.name) : base.prayers;
     out.habits = Array.isArray(raw.habits) ? raw.habits.filter(h => h && h.name) : base.habits;
     out.prayers.forEach(p => { if (!p.id) p.id = uid(); if (!/^\d\d:\d\d$/.test(p.time || '')) p.time = '12:00'; });
+    out.autoTimes = raw.autoTimes !== false;
+    out.lat = Number(raw.lat) || base.lat;
+    out.lng = Number(raw.lng) || base.lng;
+    if (!out.city) out.city = base.city;
     out.habits.forEach(h => { if (!h.id) h.id = uid(); });
     return out;
   }
@@ -114,7 +127,7 @@
   function rowEl(item, kind) {
     const li = document.createElement('li');
     li.className = 'row' + (kind === 'habit' ? ' habit' : '') + (done[item.id] ? ' on' : '');
-    const meta = kind === 'habit' ? (item.meta || '') : h12(item.time);
+    const meta = kind === 'habit' ? (item.meta || '') : h12(tOf(item));
     li.innerHTML =
       `<button class="mark" type="button" role="switch" aria-checked="${done[item.id] ? 'true' : 'false'}" aria-label="${esc(item.name)}"></button>` +
       `<div class="row-main"><span class="row-name">${esc(item.name)}</span>` +
@@ -152,16 +165,16 @@
   function renderNext() {
     const now = new Date();
     const m = now.getHours() * 60 + now.getMinutes();
-    const sorted = [...cfg.prayers].sort((a, b) => mins(a.time) - mins(b.time));
+    const sorted = [...cfg.prayers].sort((a, b) => mins(tOf(a)) - mins(tOf(b)));
     const box = document.querySelector('.hero-side');
     if (!sorted.length) { box.style.display = 'none'; return; }
     box.style.display = '';
-    let next = sorted.find(p => mins(p.time) > m);
+    let next = sorted.find(p => mins(tOf(p)) > m);
     let left;
-    if (next) left = mins(next.time) - m;
-    else { next = sorted[0]; left = 24 * 60 - m + mins(next.time); }
+    if (next) left = mins(tOf(next)) - m;
+    else { next = sorted[0]; left = 24 * 60 - m + mins(tOf(next)); }
     $('npName').textContent = next.name;
-    $('npTime').textContent = h12(next.time);
+    $('npTime').textContent = h12(tOf(next));
     const hh = Math.floor(left / 60), mm = left % 60;
     $('npLeft').textContent = hh > 0 ? `بعد ${ar(hh)} ساعة${mm ? ' و' + ar(mm) + ' دقيقة' : ''}` : `بعد ${ar(mm)} دقيقة`;
   }
@@ -258,6 +271,10 @@
     $('inGreetM').value = cfg.greetM || '';
     $('inGreetE').value = cfg.greetE || '';
     $('inLede').value = cfg.lede || '';
+    if ($('inAuto')) $('inAuto').checked = cfg.autoTimes !== false;
+    if ($('inCity')) $('inCity').value = cfg.city || '';
+    if ($('inLat')) $('inLat').value = cfg.lat;
+    if ($('inLng')) $('inLng').value = cfg.lng;
     renderEditor();
   }
 
@@ -274,7 +291,7 @@
     li.innerHTML =
       `<input class="e-name" type="text" value="${esc(item.name)}" aria-label="الاسم">` +
       (withTime
-        ? `<input class="e-time" type="time" value="${esc(item.time || '12:00')}" aria-label="الوقت">`
+        ? `<input class="e-time" type="time" value="${esc(cfg.autoTimes ? tOf(item) : (item.time || '12:00'))}" aria-label="الوقت"${cfg.autoTimes ? ' disabled' : ''}>`
         : `<input class="e-meta" type="text" value="${esc(item.meta || '')}" placeholder="وصف قصير" aria-label="وصف">`) +
       `<div class="edit-tools">` +
         `<button type="button" data-act="up" data-list="${list}" data-i="${i}" aria-label="فوق">↑</button>` +
@@ -332,6 +349,84 @@
     fillForm(); renderAll(false);
     const r = await pushAll();
     flash(saveMsg, r.msg, r.ok);
+  });
+
+  /* ============ مواقيت الصلاة التلقائية (Aladhan) ============ */
+  function setTimesState(kind) {
+    const el = $('timesState');
+    const city = cfg.city || 'سوهاج';
+    const txt = {
+      ok: 'مواقيت تلقائية من Aladhan — ' + city,
+      cache: 'مواقيت محفوظة لليوم — ' + city,
+      err: 'مفيش اتصال — بستخدم آخر مواقيت محفوظة',
+      manual: 'مواقيت يدوية — زي ما كتبتها'
+    }[kind] || '';
+    if (el) { el.textContent = txt; el.dataset.kind = kind; }
+    const fn = $('footNote');
+    if (fn) fn.textContent = cfg.autoTimes === false
+      ? 'مواقيت مكتوبة يدويًا'
+      : 'مواقيت ' + city + ' · Aladhan · الهيئة المصرية العامة للمساحة';
+  }
+
+  function applyTimes(map, kind) {
+    liveTimes = map || null;
+    renderRows(); renderCounts(); renderScore(false); renderNext();
+    setTimesState(kind);
+  }
+
+  async function fetchTimes() {
+    if (cfg.autoTimes === false) return;
+    const d = new Date();
+    const dmy = pad2(d.getDate()) + '-' + pad2(d.getMonth() + 1) + '-' + d.getFullYear();
+    const url = 'https://api.aladhan.com/v1/timings/' + dmy + '?latitude=' + cfg.lat + '&longitude=' + cfg.lng + '&method=5';
+    const key = timesKey();
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const t = data && data.data && data.data.timings;
+      if (!t) throw new Error('no timings');
+      const map = {};
+      [['fajr', t.Fajr], ['dhuhr', t.Dhuhr], ['asr', t.Asr], ['maghrib', t.Maghrib], ['isha', t.Isha]].forEach(([k, v]) => {
+        const s = String(v || '').trim().slice(0, 5);
+        if (/^\d\d:\d\d$/.test(s)) map[k] = s;
+      });
+      if (!Object.keys(map).length) throw new Error('empty');
+      writeJSON(LS_TIMES, { key: key, times: map, city: cfg.city, at: Date.now() });
+      applyTimes(map, 'ok');
+    } catch (e) {
+      const cached = readJSON(LS_TIMES);
+      if (cached && cached.times) applyTimes(cached.times, 'err');
+      else setTimesState('err');
+    }
+  }
+
+  function bootTimes() {
+    if (cfg.autoTimes === false) { liveTimes = null; setTimesState('manual'); return; }
+    const cached = readJSON(LS_TIMES);
+    if (cached && cached.times) liveTimes = cached.times;
+    if (cached && cached.key === timesKey()) { setTimesState('cache'); return; }
+    fetchTimes();
+  }
+
+  function timesChanged() {
+    if (cfg.autoTimes === false) { liveTimes = null; renderEditor(); renderAll(false); setTimesState('manual'); return; }
+    const cached = readJSON(LS_TIMES);
+    liveTimes = (cached && cached.key === timesKey()) ? cached.times : null;
+    renderEditor(); renderAll(false); setTimesState(liveTimes ? 'cache' : 'ok');
+    fetchTimes();
+  }
+
+  [['inAuto', 'autoTimes'], ['inCity', 'city'], ['inLat', 'lat'], ['inLng', 'lng']].forEach(([id, key]) => {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener('change', e => {
+      cfg[key] = (key === 'autoTimes') ? e.target.checked
+        : (key === 'lat' || key === 'lng') ? (Number(e.target.value) || DEFAULT_CFG[key])
+        : e.target.value;
+      dirty = true;
+      timesChanged();
+    });
   });
 
   /* ============ Firebase ============ */
@@ -444,6 +539,7 @@
 
   /* ============ البداية ============ */
   renderAll(false);
+  bootTimes();
   initCloud();
   setInterval(renderNext, 30000);
 
