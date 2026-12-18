@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>أيامي — اليوم</title>
+<meta name="theme-color" content="#0B0907">
+<meta name="description" content="أيامي: عشر عادات صغيرة، مهام، أهداف، وفلوس — في شاشة واحدة هادية.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@400;500;600;700&family=Readex+Pro:wght@200;300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="dayline" id="dayline" aria-hidden="true"></div>
+<div class="aura" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="top">
+  <span class="brand">أيامي</span>
+  <span class="top-score"><b id="topScore">٤</b><i>من</i>١٠</span>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="kicker rise" style="--d:.05s" id="heroDate">الجمعة · ١٨ ديسمبر ٢٠٢٦</p>
+    <h1 class="rise" style="--d:.15s">صباح الخير،<br><em id="nameLine">محمد</em></h1>
+    <p class="lede rise" style="--d:.3s">عشر عادات صغيرة، ويوم واحد. ابدأ بواحدة وخلي الباقي يمشي وراها.</p>
+
+    <div class="hero-row rise" style="--d:.45s">
+      <div class="dial">
+        <svg viewBox="0 0 220 220" aria-hidden="true">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#E7C88C"/>
+              <stop offset="1" stop-color="#B8894A"/>
+            </linearGradient>
+            <filter id="soft"><feGaussianBlur stdDeviation="4"/></filter>
+          </defs>
+          <circle class="track" cx="110" cy="110" r="98"/>
+          <circle class="bar-glow" cx="110" cy="110" r="98" stroke="url(#g)" filter="url(#soft)"/>
+          <circle class="bar" id="ring" cx="110" cy="110" r="98" stroke="url(#g)"/>
+        </svg>
+        <div class="dial-core">
+          <b id="scoreNum">٠</b>
+          <span>من ١٠</span>
+        </div>
+      </div>
+
+      <div class="hero-side">
+        <p class="np-label"><span class="dot"></span>الصلاة الجاية</p>
+        <p class="np-name"><b id="npName">العصر</b><span id="npTime">٢:٥٢ م</span></p>
+        <p class="np-left" id="npLeft">بعد ٢ ساعة و١٢ دقيقة</p>
+      </div>
+    </div>
+
+    <div class="streak rise" style="--d:.62s">
+      <span class="streak-t">٧ أيام متواصلة</span>
+      <span class="streak-dots" id="streakDots" aria-hidden="true"></span>
+    </div>
+  </section>
+
+  <section class="block" id="prayers">
+    <div class="head reveal">
+      <h2><span class="idx">٠١</span>الصلوات الخمس</h2>
+      <span class="rule"></span>
+      <span class="count" id="prayerCount">٠ من ٥</span>
+    </div>
+    <ul class="rows" id="prayerRows"></ul>
+    <p class="foot-note reveal">مواقيت سوهاج · تقريبية لشهر ديسمبر</p>
+  </section>
+
+  <section class="block" id="habits">
+    <div class="head reveal">
+      <h2><span class="idx">٠٢</span>عادات اليوم</h2>
+      <span class="rule"></span>
+      <span class="count" id="habitCount">٠ من ٥</span>
+    </div>
+    <ul class="rows tall" id="habitRows"></ul>
+  </section>
+
+  <section class="block" id="tasks">
+    <div class="head reveal">
+      <h2><span class="idx">٠٣</span>مهام النهارده</h2>
+      <span class="rule"></span>
+      <span class="count" id="taskCount">٠ من ٣</span>
+    </div>
+    <ul class="rows" id="taskRows"></ul>
+  </section>
+
+  <section class="block" id="goals">
+    <div class="head reveal">
+      <h2><span class="idx">٠٤</span>أهداف ماشية</h2>
+      <span class="rule"></span>
+    </div>
+    <ul class="goals" id="goalList"></ul>
+  </section>
+
+  <section class="block" id="money">
+    <div class="head reveal">
+      <h2><span class="idx">٠٥</span>فلوس الشهر</h2>
+      <span class="rule"></span>
+    </div>
+
+    <div class="money-card reveal">
+      <div class="money-top">
+        <div>
+          <span class="label">المتبقي معاك</span>
+          <p class="big"><b id="moneyLeft">٣٬٢٨٠</b><i>ج</i></p>
+        </div>
+        <div class="money-side">
+          <span class="label">دخل</span>
+          <b class="in">٦٬٤٠٠</b>
+          <span class="label gap">مصروف</span>
+          <b class="out">٣٬١٢٠</b>
+        </div>
+      </div>
+      <div class="spark" id="spark" aria-hidden="true"></div>
+      <p class="spark-cap">آخر ٦ شهور</p>
+    </div>
+  </section>
+
+  <footer>
+    <span class="f-brand">أيامي</span>
+    <p>كل يوم صفحة جديدة.</p>
+  </footer>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
